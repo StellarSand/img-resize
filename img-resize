@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+
+# Copyright (C) 2026-present StellarSand
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+
+import argparse
+from sys import argv
+from pathlib import Path
+from PIL import Image
+
+format_to_ext = {
+    "JPEG": ".jpg",
+    "PNG": ".png",
+    "WEBP": ".webp",
+    "TIFF": ".tiff",
+    "BMP": ".bmp",
+    "ICO": ".ico",
+    "ICNS": ".icns",
+    "PBM": ".pbm",
+    "PGM": ".pgm",
+    "PPM": ".ppm"
+}
+
+def usage():
+    print('''
+Usage: 
+python3 img-resize -i <input_filename>
+python3 img-resize -i <input_filename> -o <output_filename> -s <width height> -q <quality>
+
+Description: 
+Resize images from CLI.
+
+Options:
+    -h, --help              Show this help message and exit
+    -i, --input             Input image file
+    -o, --output            Output filename without extension
+    -s, --size              Output size in px (default = 600 600)
+    -q, --quality           JPEG quality from 1 to 100 (default = 100)
+
+Examples:
+python3 img-resize -i cover.png
+python3 img-resize -i /home/user/Downloads/icon.jpg -o new_icon -s 500 500 -q 80
+    ''')
+    exit()
+
+def get_ext_from_format(format: str | None):
+    if not format:
+        return ".png"
+    return format_to_ext.get(format, f".{format.lower()}")
+
+arg_parser = argparse.ArgumentParser(add_help=False, usage="python3 img-resize -i <input_filename>")
+arg_parser.add_argument("-h", "--help", action="store_true")
+arg_parser.add_argument("-i", "--input")
+arg_parser.add_argument("-o", "--output")
+arg_parser.add_argument(
+    "-s",
+    "--size",
+    type=int,
+    nargs=2,
+    metavar=("WIDTH", "HEIGHT"),
+    default=(600, 600)
+)
+arg_parser.add_argument("-q", "--quality", type=int, default=100)
+
+args = arg_parser.parse_args()
+
+if len(argv) == 1 or args.help:
+    usage() # Print usage if no options provided or -h/--help provided
+
+if not args.input:
+    print(f"\nNo input file provided.\nTry 'python3 img-resize -h' for more info.\n")
+    exit()
+
+input_path = Path(args.input)
+
+with Image.open(input_path) as img:
+    orig_format = img.format
+    output_ext = get_ext_from_format(orig_format)
+    resized_img = img.resize((args.size[0], args.size[1]), Image.LANCZOS)
+
+    if args.output:
+        output_path = input_path.parent/f"{args.output}{output_ext}"
+    else:
+        output_path = input_path.with_name(f"{input_path.stem}_resized{output_ext}")
+
+    if orig_format == "JPEG":
+        resized_img.save(output_path, format=orig_format, quality=args.quality)
+    else:
+        resized_img.save(output_path, format=orig_format)
+
+    print(f"\nSaved resized image to {output_path}\n")
